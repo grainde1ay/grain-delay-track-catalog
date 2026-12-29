@@ -16,7 +16,7 @@ Use **Import XML** to load a Rekordbox collection export. The page reads it in t
 
 Tracks can also be assigned multiple nested catalog paths, such as `EUPHORIC 01 / GROOVE`. The example paths are suggestions based on the folders shown; paths can be extended to additional levels, and browsing a parent path includes its descendants.
 
-The player keeps track classification visible beside the hot cues: energy and bass scores, editable genre, stage, vibe labels, and nested sub-vibe paths. Less-used deck and track-memory controls stay collapsed until needed. Its pixel-memory artwork is generated consistently from each track's identity and labels. Tapping an already-set hot cue a second time clears the cue, including its note and color.
+The player keeps track classification visible beside the hot cues: energy and bass scores, editable genre with common and previously used suggestions, opening/build/middle/peak/closing stage buttons, vibe labels, and nested sub-vibe paths. Saved paths can be picked as datalist suggestions or quickly added as chips. Less-used deck and track-memory controls stay collapsed until needed. Its pixel-memory artwork is generated consistently from each track's identity and labels. Tapping an already-set hot cue a second time clears the cue, including its note and color.
 
 The separate **Visual Memory** panel analyzes a local audio file selected for the current track and renders a compact stereo waveform. Audio is decoded in the browser and is never uploaded or moved; only the derived waveform peaks and file name are saved in this browser. Select an audio file once per track to keep its waveform available after reload.
 

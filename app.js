@@ -23,6 +23,7 @@ const knownLabels = [
   "VOCALS", "PSY", "GROOVE", "DRIVING", "STRESS", "BREAK BEAR",
   "GOOFY", "OPENING", "STARTING", "CLOSING", "INSTRUMENTAL"
 ];
+const genreSuggestions = ["Techno", "House", "Breaks", "Disco", "Electro", "Jungle", "Ambient", "Trance"];
 const categoryBranches = {
   "EUPHORIC 01": ["ALARM", "BREAKBEATS", "CHEEKY", "DISCO", "EUPHORIC", "GROOVE", "HEAVY", "HYPNOTIC", "JUNGLE", "OPENING", "SUSPENSE", "TECHNO"],
   "DARK 01": ["ALARM", "EUPHORIC", "GROOVE", "HEAVY", "HYPNOTIC", "SUSPENSE"],
@@ -32,7 +33,9 @@ const exampleCategoryPaths = Object.entries(categoryBranches).flatMap(([parent, 
   parent,
   ...children.map((child) => `${parent} / ${child}`)
 ]);
+const quickCategoryPaths = ["EUPHORIC 01", "DARK 01", "GROOVE 02", "EUPHORIC 01 / GROOVE"];
 const stages = [
+  { id: "OPENING", label: "OPENING" },
   { id: "01", label: "01 BUILD" },
   { id: "02", label: "02 MIDDLE" },
   { id: "03", label: "03 PEAK" },
@@ -727,12 +730,16 @@ function renderCurrentTrack() {
   $("#metricLength").textContent = formatTime(track.duration);
   $("#totalTime").textContent = formatTime(track.duration);
   $("#waveEnd").textContent = formatTime(track.duration);
-  $("#metricStage").textContent = track.stages.length ? track.stages.map((stage) => stage === "01" ? "01" : stage === "02" ? "02" : stage === "03" ? "03" : "CL").join("/") : "SORT";
+  $("#metricStage").textContent = track.stages.length ? track.stages.map((stage) => stage === "OPENING" ? "OP" : stage === "01" ? "01" : stage === "02" ? "02" : stage === "03" ? "03" : "CL").join("/") : "SORT";
   $("#reviewState").textContent = track.approved ? "APPROVED" : "NEEDS REVIEW";
   $("#reviewState").style.color = track.approved ? "var(--mint)" : "var(--amber)";
   $("#memoryIdentity").textContent = `${track.artist} — ${track.title}`;
   $("#memoryGenre").textContent = track.genre || "Not in demo data";
   $("#genreInput").value = track.genre || "";
+  $("#genreExamples").innerHTML = [...new Set([
+    ...genreSuggestions,
+    ...tracks.map((item) => item.genre?.trim()).filter(Boolean)
+  ])].map((genre) => `<option value="${esc(genre)}"></option>`).join("");
   $("#memoryComments").textContent = track.comments || "Not imported";
   $("#memoryPlaylists").textContent = (track.playlistLabels || []).join(" / ") || "No playlist labels imported";
   $("#memoryFolderPaths").textContent = (track.categoryPaths || []).join(" · ") || "No catalog paths assigned";
@@ -924,7 +931,7 @@ async function analyzeLocalAudio(file) {
 function renderIdentityTags(track) {
   const labels = [];
   if (track.genre) labels.push(track.genre);
-  if (track.stages.length) labels.push(...track.stages.map((stage) => stage === "01" ? "01 BUILD" : stage === "02" ? "02 MIDDLE" : stage === "03" ? "03 PEAK" : "CLOSING"));
+  if (track.stages.length) labels.push(...track.stages.map((stage) => stage === "OPENING" ? "OPENING" : stage === "01" ? "01 BUILD" : stage === "02" ? "02 MIDDLE" : stage === "03" ? "03 PEAK" : "CLOSING"));
   labels.push(...(track.tags || []));
   labels.push(...(track.categoryPaths || []));
   $("#identityTags").innerHTML = labels.length
@@ -999,14 +1006,44 @@ function normalizeCategoryPath(value) {
   return segments.map((segment) => segment.toUpperCase()).join(" / ");
 }
 
+function addCategoryPath(track, path) {
+  track.categoryPaths ||= [];
+  if (track.categoryPaths.includes(path)) {
+    showToast("That vibe path is already on this track.");
+    return;
+  }
+  track.categoryPaths.push(path);
+  track.approved = false;
+  saveState();
+  renderAll();
+  showToast(`Vibe path added: ${path}`);
+}
+
 function renderCategoryPaths(track) {
   const target = $("#categoryPathList");
   const paths = track.categoryPaths || [];
   target.innerHTML = paths.length
     ? paths.map((path) => `<button class="category-path-chip" type="button" data-category-path="${esc(path)}" title="Remove this folder path">${esc(path)} <span aria-hidden="true">×</span></button>`).join("")
     : `<span class="category-path-empty">NO FOLDER PATHS ASSIGNED</span>`;
-  $("#categoryPathExamples").innerHTML = exampleCategoryPaths
+  const savedPaths = tracks.flatMap((item) => item.categoryPaths || []);
+  const suggestions = [...new Set([...savedPaths, ...exampleCategoryPaths])];
+  $("#categoryPathExamples").innerHTML = suggestions
     .map((path) => `<option value="${esc(path)}"></option>`).join("");
+  const pathCounts = new Map();
+  savedPaths.forEach((path) => pathCounts.set(path, (pathCounts.get(path) || 0) + 1));
+  const popularPaths = [...pathCounts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .map(([path]) => path);
+  const quickPaths = [...new Set([...popularPaths, ...quickCategoryPaths])]
+    .filter((path) => !paths.includes(path))
+    .slice(0, 4);
+  const quickAdd = $("#categoryPathQuickAdd");
+  quickAdd.innerHTML = quickPaths.map((path) =>
+    `<button class="quick-path-button" type="button" data-quick-path="${esc(path)}">+ ${esc(path)}</button>`
+  ).join("");
+  quickAdd.querySelectorAll("[data-quick-path]").forEach((button) => {
+    button.addEventListener("click", () => addCategoryPath(track, button.dataset.quickPath));
+  });
   target.querySelectorAll("[data-category-path]").forEach((button) => {
     button.addEventListener("click", () => {
       track.categoryPaths = track.categoryPaths.filter((path) => path !== button.dataset.categoryPath);
@@ -1792,13 +1829,8 @@ function setupEvents() {
       return;
     }
     const track = getCurrentTrack();
-    track.categoryPaths ||= [];
-    if (!track.categoryPaths.includes(path)) track.categoryPaths.push(path);
-    track.approved = false;
     input.value = "";
-    saveState();
-    renderAll();
-    showToast(`Folder path added: ${path}`);
+    addCategoryPath(track, path);
   });
   $("#cueNoteForm").addEventListener("submit", (event) => {
     event.preventDefault();

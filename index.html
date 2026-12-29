@@ -258,8 +258,9 @@
                   <small>EDITABLE</small>
                 </div>
                 <div class="tag-group genre-group">
-                  <label class="tag-group-label" for="genreInput">GENRE / STYLE</label>
-                  <input id="genreInput" class="genre-input" type="text" maxlength="80" placeholder="TECHNO, HOUSE, ..." />
+                  <label class="tag-group-label" for="genreInput">GENRE / STYLE · TYPE OR PICK</label>
+                  <input id="genreInput" class="genre-input" type="text" list="genreExamples" maxlength="80" placeholder="e.g. Techno, House..." autocomplete="off" enterkeyhint="done" />
+                  <datalist id="genreExamples"></datalist>
                 </div>
                 <div class="tag-group">
                   <span class="tag-group-label">STAGE</span>
@@ -270,10 +271,14 @@
                   <div class="category-path-list" id="categoryPathList"></div>
                   <form class="new-tag-form category-path-form" id="categoryPathForm">
                     <label class="sr-only" for="categoryPathInput">Nested vibe path</label>
-                    <input id="categoryPathInput" type="text" list="categoryPathExamples" maxlength="120" placeholder="EUPHORIC / GROOVE / ..." />
+                    <input id="categoryPathInput" type="text" list="categoryPathExamples" maxlength="120" placeholder="Type a path or choose a saved one..." autocomplete="off" enterkeyhint="done" />
                     <datalist id="categoryPathExamples"></datalist>
                     <button type="submit">ADD PATH</button>
                   </form>
+                  <div class="category-path-quick-group">
+                    <span class="tag-group-label">QUICK ADD</span>
+                    <div class="category-path-quick-add" id="categoryPathQuickAdd" aria-label="Quick add vibe paths"></div>
+                  </div>
                 </div>
                 <div class="tag-group">
                   <span class="tag-group-label">VIBE LABELS</span>

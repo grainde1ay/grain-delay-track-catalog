@@ -761,6 +761,19 @@ h1 {
 }
 .category-path-chip span { color: var(--amber); margin-left: 4px; }
 .category-path-empty { color: #62775a; font-size: 8px; }
+.category-path-quick-group { margin-top: 7px; }
+.category-path-quick-add { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.quick-path-button {
+  max-width: 100%;
+  padding: 4px 6px;
+  border: 1px solid #663b2b;
+  background: #1b0b07;
+  color: #e8b88e;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.quick-path-button:hover { border-color: var(--phosphor); color: var(--phosphor); }
 .new-tag-form { display: flex; gap: 5px; margin-top: 7px; }
 .category-path-form input { flex: 1; }
 .new-tag-form input, .cue-editor input, .cue-editor select {
