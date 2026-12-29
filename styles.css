@@ -1242,7 +1242,6 @@ h1 {
 }
 #playerView .wave-topline { margin-bottom: 3px; }
 #playerView .wave-topline { color: #d2a184; }
-#playerView .wave-topline > span:first-child,
 #playerView .wave-axis { display: none; }
 #playerView .waveform-wrap { height: 42px; }
 #playerView .waveform-wrap {

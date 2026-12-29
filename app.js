@@ -896,17 +896,15 @@ async function analyzeLocalAudio(file) {
 
   const leftChannel = audioBuffer.getChannelData(0);
   const rightChannel = audioBuffer.numberOfChannels > 1 ? audioBuffer.getChannelData(1) : leftChannel;
-  const binCount = 256;
-  const framesPerBin = Math.ceil(audioBuffer.length / binCount);
+  const binCount = Math.min(1024, audioBuffer.length);
   const waveformPeaks = Array.from({ length: binCount }, (_, bin) => {
-    const start = bin * framesPerBin;
-    const end = Math.min(audioBuffer.length, start + framesPerBin);
-    const stride = Math.max(1, Math.floor((end - start) / 128));
+    const start = Math.floor((bin * audioBuffer.length) / binCount);
+    const end = Math.max(start + 1, Math.floor(((bin + 1) * audioBuffer.length) / binCount));
     let leftMin = 0;
     let leftMax = 0;
     let rightMin = 0;
     let rightMax = 0;
-    for (let frame = start; frame < end; frame += stride) {
+    for (let frame = start; frame < end; frame += 1) {
       const left = leftChannel[frame];
       const right = rightChannel[frame];
       leftMin = Math.min(leftMin, left);
@@ -914,7 +912,7 @@ async function analyzeLocalAudio(file) {
       rightMin = Math.min(rightMin, right);
       rightMax = Math.max(rightMax, right);
     }
-    return [leftMin, leftMax, rightMin, rightMax];
+    return [leftMin, leftMax, rightMin, rightMax].map((peak) => Math.round(peak * 10000) / 10000);
   });
   const track = tracks.find((item) => item.id === trackId);
   if (!track) {
@@ -924,7 +922,10 @@ async function analyzeLocalAudio(file) {
   track.waveformPeaks = waveformPeaks;
   track.waveformFileName = file.name;
   saveState();
-  if (getCurrentTrack().id === trackId) renderAudioMemoryWaveform(track);
+  if (getCurrentTrack().id === trackId) {
+    renderAudioMemoryWaveform(track);
+    renderWaveform(track);
+  }
   showToast(`Local waveform ready for ${track.title}. Audio stays on this device.`);
 }
 
@@ -1175,6 +1176,30 @@ function renderCueMarkers(track) {
 }
 
 function renderWaveform(track) {
+  const peaks = track.waveformPeaks;
+  if (Array.isArray(peaks) && peaks.length) {
+    let trackPeak = 0;
+    peaks.forEach(([leftMin, leftMax, rightMin, rightMax]) => {
+      trackPeak = Math.max(trackPeak, Math.abs(leftMin), Math.abs(leftMax), Math.abs(rightMin), Math.abs(rightMax));
+    });
+    const barCount = Math.min(peaks.length, Math.max(60, Math.floor((waveform.clientWidth || 660) / 3)));
+    const bars = Array.from({ length: barCount }, (_, index) => {
+      const start = Math.floor((index * peaks.length) / barCount);
+      const end = Math.max(start + 1, Math.floor(((index + 1) * peaks.length) / barCount));
+      let binPeak = 0;
+      for (let bin = start; bin < end; bin += 1) {
+        const [leftMin, leftMax, rightMin, rightMax] = peaks[bin];
+        binPeak = Math.max(binPeak, Math.abs(leftMin), Math.abs(leftMax), Math.abs(rightMin), Math.abs(rightMax));
+      }
+      const height = trackPeak ? Math.max(2, Math.round((binPeak / trackPeak) * 100)) : 2;
+      return `<i class="wave-bar" style="height:${height}%"></i>`;
+    }).join("");
+    waveform.innerHTML = bars;
+    $("#waveformMode").textContent = "· ANALYZED LOCAL AUDIO";
+    $("#waveGridLabel").textContent = "SAMPLE PEAK ENVELOPE · STEREO";
+    return;
+  }
+
   const seed = [...track.id].reduce((total, char) => (total * 31 + char.charCodeAt(0)) >>> 0, 7);
   let value = seed || 1;
   const bars = Array.from({ length: 110 }, (_, index) => {
@@ -1185,6 +1210,8 @@ function renderWaveform(track) {
     return `<i class="wave-bar" style="height:${height}%"></i>`;
   }).join("");
   waveform.innerHTML = bars;
+  $("#waveformMode").textContent = "· DEMO DISPLAY";
+  $("#waveGridLabel").textContent = "SIMULATED GRID · 4/4";
 }
 
 function renderPlayhead() {
