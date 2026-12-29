@@ -689,7 +689,12 @@ h1 {
   background: rgba(22, 9, 5, 0.92);
 }
 .classification-heading { margin-bottom: 8px; }
-.player-controls { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 8px; }
+.player-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 8px;
+}
 .control-panel, .cue-panel, .tempo-panel, .evidence-panel {
   border: 1px solid #2b4832;
   background: rgba(9, 19, 13, 0.96);
